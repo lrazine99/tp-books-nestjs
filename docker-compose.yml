@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: book-management-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bookuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bookpass}
+      POSTGRES_DB: ${POSTGRES_DB:-bookmanagement}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bookuser}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - book-management-network
+
+  maildev:
+    image: maildev/maildev:latest
+    container_name: book-management-maildev
+    ports:
+      - "${MAILDEV_PORT:-1080}:1080"  # Web UI
+      - "${MAILDEV_SMTP_PORT:-1025}:1025"  # SMTP
+    networks:
+      - book-management-network
+    environment:
+      - MAILDEV_INCOMING_USER=${MAILDEV_USER:-maildev}
+      - MAILDEV_INCOMING_PASS=${MAILDEV_PASS:-maildev}
+
+networks:
+  book-management-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
